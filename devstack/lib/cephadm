@@ -547,10 +547,32 @@ function cephfs_config {
     $SUDO "$CEPHADM" --image ${CONTAINER_IMAGE} shell --fsid $FSID --config $CEPH_CONFIG \
         --keyring $CEPH_KEYRING -- ceph fs volume create "$FSNAME"
 
+    wait_for_cephfs_mds
+
     if [[ "$MANILA_EC_ENABLE" == "True" ]]; then
         $SUDO "$CEPHADM" shell --fsid $FSID --config $CEPH_CONFIG \
             --keyring $CEPH_KEYRING -- ceph fs add_data_pool "$FSNAME" "$MANILA_EC_DATA_POOL"
     fi
+}
+
+function wait_for_cephfs_mds {
+    local mds_attempts=60
+    while [[ "$mds_attempts" -ne 0 ]]; do
+        if $SUDO "$CEPHADM" --image ${CONTAINER_IMAGE} shell \
+                --fsid $FSID --config $CEPH_CONFIG \
+                --keyring $CEPH_KEYRING -- ceph fs get "$FSNAME" \
+                --format json 2>/dev/null | \
+                jq -e '.mdsmap.info[] | select(.state == "up:active")' \
+                >/dev/null; then
+            echo "[CEPHADM] CephFS MDS is active"
+            return 0
+        fi
+        mds_attempts=$((mds_attempts - 1))
+        echo "[CEPHADM] Waiting for an active CephFS MDS ($mds_attempts attempts left)"
+        sleep "$SLEEP"
+    done
+
+    die $LINENO "Timed out waiting for an active CephFS MDS. Check 'ceph fs status' and 'ceph orch ps'."
 }
 
 # Gets Ceph version in semver format (e.g. "20.2.1", "19.2.3")
