@@ -36,7 +36,7 @@ DISABLE_CEPHADM_POST_DEPLOY=${DISABLE_CEPHADM_POST_DEPLOY:-False}
 
 # DEFAULT OPTIONS
 ATTEMPTS=30
-CONTAINER_IMAGE=${CONTAINER_IMAGE:-'quay.io/ceph/ceph:v20'}
+CONTAINER_IMAGE=${CONTAINER_IMAGE:-'quay.io/openstack-ceph/ceph:v21'}
 DEVICES=()
 if [[ "$REMOTE_CEPH" = "False" ]]; then
     FSID=$(uuidgen)
@@ -206,7 +206,10 @@ function get_cephadm {
     # equivalent being published by the ceph community.
 
     os_release="el9"
-    ceph_version=$(_get_ceph_version)
+    if ! ceph_version=$(_get_ceph_version); then
+        die $LINENO "Failed to detect the Ceph version from" \
+            "${CONTAINER_IMAGE}."
+    fi
     curl -f -O https://download.ceph.com/rpm-${ceph_version}/${os_release}/noarch/cephadm
     $SUDO mv cephadm $TARGET_BIN/cephadm
     $SUDO chmod +x $TARGET_BIN/cephadm
@@ -560,10 +563,16 @@ function _get_ceph_version {
     ceph_version_str=$($SUDO podman run --rm --entrypoint ceph $CONTAINER_IMAGE \
         --version | awk '{ print $3 }')
 
+    if [ -z "$ceph_version_str" ]; then
+        echo "[CEPHADM] 'ceph --version' did not return a version when run" \
+            "inside ${CONTAINER_IMAGE}" >&2
+        return 1
+    fi
+
     echo $ceph_version_str
 }
 
-# Gets Ceph release codename (e.g. "tentacle, "squid", ...)
+# Gets Ceph release codename (e.g. "umbrella", "tentacle", "squid", ...)
 function _get_ceph_codename {
     local ceph_version_str
 
@@ -575,7 +584,10 @@ function _get_ceph_codename {
 
 function _install_and_configure_clustered_nfs {
     echo "[CEPHADM] Deploy nfs.$FSNAME backend"
-    ceph_version=$(_get_ceph_version)
+    if ! ceph_version=$(_get_ceph_version); then
+        die $LINENO "Failed to detect the Ceph version from" \
+            "${CONTAINER_IMAGE}."
+    fi
     if [[ "${ceph_version%%\.*}" -ge 18 && $ENABLE_INGRESS == "True" ]]; then
         $SUDO "$CEPHADM" --image ${CONTAINER_IMAGE} shell --fsid $FSID --config $CEPH_CONFIG \
             --keyring $CEPH_KEYRING -- ceph nfs cluster create \
