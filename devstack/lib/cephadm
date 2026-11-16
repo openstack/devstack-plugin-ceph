@@ -119,6 +119,9 @@ CINDER_CEPH2_UUID=${CINDER_CEPH2_UUID:-$(uuidgen)}
 # including clones and snapshots, use the EC data pool by default.
 CINDER_EC_ENABLE=${CINDER_EC_ENABLE:-False}
 CINDER_EC_DATA_POOL=${CINDER_EC_DATA_POOL:-volumes_data}
+# Set rbd_default_data_pool on Cinder's metadata pool; disable it to
+# test Cinder's own rbd_data_pool option without the default masking it.
+CINDER_EC_SET_POOL_DEFAULT=${CINDER_EC_SET_POOL_DEFAULT:-True}
 # Enables new features such as Clone v2 API, which allows proper handling of
 # deleting snapshots with child clone images.
 CEPH_MIN_CLIENT_VERSION=${CEPH_MIN_CLIENT_VERSION:-mimic}
@@ -906,7 +909,8 @@ function _set_ec_data_pool_defaults {
     fi
 
     if is_ceph_enabled_for_service cinder && \
-       [[ "$CINDER_EC_ENABLE" == "True" ]]; then
+       [[ "$CINDER_EC_ENABLE" == "True" ]] && \
+       [[ "$CINDER_EC_SET_POOL_DEFAULT" == "True" ]]; then
         _set_rbd_default_data_pool "$CINDER_CEPH_POOL" \
             "$CINDER_EC_DATA_POOL"
     fi
