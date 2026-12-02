@@ -77,6 +77,12 @@
       Runs manila tempest plugin tests with Native CephFS as a manila back
       end (DHSS=False)
     parent: manila-tempest-plugin-cephfs-native-cephadm
+    vars:
+      # Concurrent CephFS subvolume commands queue behind a single worker
+      # in mgr/volumes and can exceed manila's 10 second RADOS command
+      # timeout (https://tracker.ceph.com/issues/82485). Lower the
+      # parallelism until that is addressed.
+      tempest_concurrency: 4
 
 - job:
     name: devstack-plugin-ceph-cephfs-nfs-standalone
