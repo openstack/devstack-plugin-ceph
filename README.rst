@@ -95,7 +95,8 @@ Supported releases are following:
     #   reef: quay.io/ceph/ceph:v18
     #   squid: quay.io/ceph/ceph:v19
     #   tentacle: quay.io/ceph/ceph:v20
-    CONTAINER_IMAGE=quay.io/ceph/ceph:v20
+    #   umbrella: quay.io/openstack-ceph/ceph:v21
+    CONTAINER_IMAGE=quay.io/openstack-ceph/ceph:v21
 
 Known Issues / Limitations
 --------------------------
